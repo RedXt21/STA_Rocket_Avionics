@@ -1,0 +1,403 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skylab-1 | Library Diagnostics</title>
+
+    <!-- uPlot -->
+    <link rel="stylesheet" href="/static/lib/uplot/uPlot.min.css">
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="/static/lib/leaflet/leaflet.css">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            background: #0b1120;
+            color: #e2e8f0;
+            font-family: Arial, sans-serif;
+        }
+
+        h1 { margin-bottom: 6px; }
+        .subtitle { color: #94a3b8; margin-bottom: 24px; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .panel {
+            background: #111c30;
+            border: 1px solid #263449;
+            border-radius: 12px;
+            padding: 20px;
+            min-width: 0;
+        }
+
+        .panel h2 { margin-top: 0; font-size: 18px; }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #334155;
+            font-size: 12px;
+            margin-bottom: 16px;
+        }
+
+        .success { background: #14532d; color: #86efac; }
+        .error { background: #7f1d1d; color: #fecaca; }
+
+        #chart { width: 100%; min-height: 300px; }
+        #three-container { width: 100%; height: 320px; }
+        #map { width: 100%; height: 320px; border-radius: 8px; }
+
+        .metric {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 12px 0;
+        }
+
+        .metric span {
+            color: #38bdf8;
+        }
+
+        button {
+            padding: 9px 14px;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 4px;
+        }
+
+        button:hover { background: #334155; }
+
+        @media (max-width: 800px) {
+            .grid { grid-template-columns: 1fr; }
+            body { padding: 12px; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>SKYLAB-1 | Diagnostics</h1>
+    <p class="subtitle">Frontend library integration testing</p>
+
+    <div class="grid">
+
+        <!-- UPLOT -->
+        <section class="panel">
+            <h2>01 / uPlot Telemetry</h2>
+            <div id="uplot-status" class="status">Checking...</div>
+
+            <div class="metric">
+                Altitude: <span id="altitude">0 m</span>
+            </div>
+
+            <div id="chart"></div>
+        </section>
+
+        <!-- THREE.JS -->
+        <section class="panel">
+            <h2>02 / Three.js 3D Visualization</h2>
+            <div id="three-status" class="status">Checking...</div>
+
+            <div id="three-container"></div>
+
+            <button id="rotate-btn">Toggle Rotation</button>
+        </section>
+
+        <!-- LEAFLET -->
+        <section class="panel">
+            <h2>03 / Leaflet GPS Map</h2>
+            <div id="leaflet-status" class="status">Checking...</div>
+
+            <div id="map"></div>
+
+            <p id="gps-position">GPS: Waiting...</p>
+        </section>
+
+        <!-- SYSTEM -->
+        <section class="panel">
+            <h2>04 / System Diagnostics</h2>
+            <p>uPlot: <span id="check-uplot">Pending</span></p>
+            <p>Three.js: <span id="check-three">Pending</span></p>
+            <p>Leaflet: <span id="check-leaflet">Pending</span></p>
+            <p>Telemetry simulation: <span id="check-telemetry">Pending</span></p>
+        </section>
+
+    </div>
+
+    <!-- uPlot -->
+    <script src="/static/lib/uplot/uPlot.iife.min.js"></script>
+
+    <!-- Leaflet -->
+    <script src="/static/lib/leaflet/leaflet.js"></script>
+
+    <!-- Three.js import map -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "/static/lib/three/three.module.js"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from "three";
+        import { OrbitControls } from
+            "/static/lib/three/addons/OrbitControls.js";
+
+        function status(id, success, message) {
+            const element = document.getElementById(id);
+            element.textContent = message;
+            element.className = "status " + (success ? "success" : "error");
+        }
+
+        function check(id, success, message) {
+            document.getElementById(id).textContent = message;
+            document.getElementById(id).style.color =
+                success ? "#86efac" : "#f87171";
+        }
+
+        // ==========================================
+        // 1. UPLOT TEST
+        // ==========================================
+
+        let chart;
+
+        try {
+            if (!window.uPlot) throw new Error("uPlot global not found");
+
+            const timestamps = [];
+            const altitudeData = [];
+
+            const now = Date.now() / 1000;
+
+            for (let i = 0; i < 100; i++) {
+                timestamps.push(now - (100 - i));
+                altitudeData.push(100 + Math.sin(i / 10) * 30);
+            }
+
+            const data = [timestamps, altitudeData];
+
+            chart = new uPlot({
+                width: document.getElementById("chart").clientWidth,
+                height: 280,
+                scales: {
+                    x: { time: false }
+                },
+                axes: [
+                    { stroke: "#94a3b8" },
+                    { stroke: "#94a3b8", label: "Altitude (m)" }
+                ],
+                series: [
+                    {},
+                    {
+                        label: "Altitude",
+                        stroke: "#38bdf8",
+                        width: 2
+                    }
+                ]
+            }, data, document.getElementById("chart"));
+
+            status("uplot-status", true, "LOADED");
+            check("check-uplot", true, "PASS");
+
+            window.addEventListener("resize", () => {
+                if (chart) {
+                    chart.setSize({
+                        width: document.getElementById("chart").clientWidth,
+                        height: 280
+                    });
+                }
+            });
+
+            let currentAltitude = 100;
+            let currentTime = now;
+
+            setInterval(() => {
+                currentTime += 0.1;
+                currentAltitude += (Math.random() - 0.45) * 3;
+
+                timestamps.push(currentTime);
+                altitudeData.push(currentAltitude);
+
+                if (timestamps.length > 100) {
+                    timestamps.shift();
+                    altitudeData.shift();
+                }
+
+                chart.setData([timestamps, altitudeData]);
+
+                document.getElementById("altitude").textContent =
+                    currentAltitude.toFixed(1) + " m";
+            }, 100);
+
+            check("check-telemetry", true, "RUNNING");
+
+        } catch (error) {
+            console.error("uPlot:", error);
+            status("uplot-status", false, "FAILED");
+            check("check-uplot", false, error.message);
+        }
+
+        // ==========================================
+        // 2. THREE.JS TEST
+        // ==========================================
+
+        try {
+            const container = document.getElementById("three-container");
+
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x111c30);
+
+            const camera = new THREE.PerspectiveCamera(
+                60,
+                container.clientWidth / container.clientHeight,
+                0.1,
+                1000
+            );
+
+            camera.position.set(4, 3, 6);
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            container.appendChild(renderer.domElement);
+
+            scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+
+            const light = new THREE.DirectionalLight(0xffffff, 2);
+            light.position.set(5, 8, 5);
+            scene.add(light);
+
+            // Rocket body
+            const rocket = new THREE.Group();
+
+            const body = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.35, 0.35, 2.5, 24),
+                new THREE.MeshStandardMaterial({ color: 0xdbeafe })
+            );
+
+            rocket.add(body);
+
+            // Nose cone
+            const nose = new THREE.Mesh(
+                new THREE.ConeGeometry(0.35, 0.8, 24),
+                new THREE.MeshStandardMaterial({ color: 0xf97316 })
+            );
+
+            nose.position.y = 1.65;
+            rocket.add(nose);
+
+            // Fins
+            for (let i = 0; i < 4; i++) {
+                const fin = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.12, 0.65, 0.5),
+                    new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+                );
+
+                fin.position.set(
+                    Math.cos(i * Math.PI / 2) * 0.35,
+                    -0.8,
+                    Math.sin(i * Math.PI / 2) * 0.35
+                );
+
+                fin.rotation.y = -i * Math.PI / 2;
+                rocket.add(fin);
+            }
+
+            scene.add(rocket);
+
+            const controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+
+            let rotating = true;
+
+            document.getElementById("rotate-btn").onclick = () => {
+                rotating = !rotating;
+            };
+
+            function animate() {
+                requestAnimationFrame(animate);
+
+                if (rotating) rocket.rotation.y += 0.005;
+
+                controls.update();
+                renderer.render(scene, camera);
+            }
+
+            animate();
+
+            window.addEventListener("resize", () => {
+                const width = container.clientWidth;
+                const height = container.clientHeight;
+
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+            });
+
+            status("three-status", true, "LOADED");
+            check("check-three", true, "PASS");
+
+        } catch (error) {
+            console.error("Three.js:", error);
+            status("three-status", false, "FAILED");
+            check("check-three", false, error.message);
+        }
+
+        // ==========================================
+        // 3. LEAFLET TEST
+        // ==========================================
+
+        try {
+            if (!window.L) throw new Error("Leaflet global not found");
+
+            // Bangkok demonstration coordinates
+            const map = L.map("map").setView(
+                [13.651, 100.496],
+                14
+            );
+
+            L.tileLayer(
+                "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+                    attribution: '&copy; OpenStreetMap contributors',
+                    maxZoom: 19
+                }
+            ).addTo(map);
+
+            const marker = L.marker([13.651, 100.496]).addTo(map);
+
+            marker.bindPopup("Skylab-1 GPS Test Position").openPopup();
+
+            document.getElementById("gps-position").textContent =
+                "GPS: 13.6510° N, 100.4960° E";
+
+            setTimeout(() => map.invalidateSize(), 300);
+
+            status("leaflet-status", true, "LOADED");
+            check("check-leaflet", true, "PASS");
+
+        } catch (error) {
+            console.error("Leaflet:", error);
+            status("leaflet-status", false, "FAILED");
+            check("check-leaflet", false, error.message);
+        }
+
+    </script>
+
+</body>
+</html>
