@@ -1,0 +1,2 @@
+$SKY,seq,t_ms,lat,lon,gps_alt,sats,baro_alt,press_pa,temp_c,qw,qx,qy,qz,ax,ay,az,state,vbat*CS
+$SKY,1042,85310,13.651200,100.494100,12.4,9,15.32,101120,31.2,0.998,0.010,-0.020,0.050,0.12,-0.03,9.79,PAD,7.92*5A
